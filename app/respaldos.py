@@ -22,7 +22,7 @@ def cifrador():
 
 def eventos():
     diario=carpeta()/"bitacora.jsonl"
-    return [json.loads(x) for x in diario.read_text().splitlines()] if diario.exists() else []
+    return [json.loads(x) for x in diario.read_text(encoding="utf-8").splitlines()] if diario.exists() else []
 
 def anotar(usuario,id,estado,archivo):
     dato={"id":id,"estado":estado,"fecha":s.ahora(),"usuario":usuario,"ubicacion":archivo.name}

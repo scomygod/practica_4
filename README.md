@@ -5,6 +5,19 @@ Rafael Prieto, Adrian Lazo y Juan José Abril
 
 Backend para un local con FastAPI, SQLite y Swagger UI. La [trazabilidad](docs/trazabilidad.md) relaciona los requisitos de la T02.01 y el diseño de la T02.02 con los servicios.
 
+## Ejecutar en Windows con PowerShell
+
+Instala Python 3.13 desde [python.org](https://www.python.org/downloads/windows/) y abre PowerShell en la carpeta que contiene `requirements.txt`. Si descargaste el ZIP de GitHub, extráelo primero.
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m app.operacion crear-admin administrador
+.\.venv\Scripts\python.exe -m uvicorn app.controladores:app --host 127.0.0.1 --port 8000
+```
+
+Crea el administrador una sola vez. En los siguientes arranques, ejecuta el último comando. Con el servidor abierto, entra en [Swagger UI](http://127.0.0.1:8000/docs). Estos comandos usan el Python del entorno virtual directamente, sin activar ningún script de PowerShell.
+
 ## Ejecutar en macOS o Linux
 
 ```bash
@@ -43,6 +56,14 @@ Para ejecutar el respaldo diario, programa el comando de operación local `pytho
 Para restaurar, detén el servidor y ejecuta `python -m app.operacion restaurar usuario_tecnico ID --servidor-detenido`. El comando solicita la clave de la cuenta técnica y valida referencias, integridad y saldos contra el kardex antes de restaurar. La bitácora se guarda fuera de la base. Después de la restauración, cada usuario debe iniciar sesión de nuevo.
 
 ## Verificación
+
+En Windows, ejecuta las pruebas desde PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe -m tests.aceptacion
+```
+
+En macOS o Linux, con el entorno virtual activo, usa este comando.
 
 ```bash
 python -m tests.aceptacion

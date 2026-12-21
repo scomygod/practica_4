@@ -27,7 +27,7 @@ def transaccion():
 
 def iniciar():
     with conectar() as db:
-        db.executescript(Path(__file__).with_name("esquema.sql").read_text())
+        db.executescript(Path(__file__).with_name("esquema.sql").read_text(encoding="utf-8"))
 
 def filas(db, sql, *args):
     return [dict(r) for r in db.execute(sql, args)]
