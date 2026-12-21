@@ -30,14 +30,47 @@ python -m uvicorn app.controladores:app --host 127.0.0.1 --port 8000
 
 Se verificó con Python 3.13. El primer comando de administración solicita una contraseña de al menos 10 caracteres. La base local se crea en `datos/minimercado.sqlite`. Abre [Swagger UI](http://127.0.0.1:8000/docs). El contrato de la API se publica en `/openapi.json`.
 
-1. En `POST /sesiones`, ingresa el nombre y la contraseña inicial. Copia el `access_token` en **Authorize**.
-2. Crea cuentas con `POST /usuarios` para compras, bodega, caja y administración técnica. Selecciona el rol pertinente al iniciar cada sesión.
-3. Crea un producto, un proveedor y un pedido. Envía el pedido y registra una recepción para ingresar stock.
-4. Abre un turno y guarda el borrador con una clave de intento que puedas reutilizar. Consulta el total. Envía la confirmación con la misma clave e importe aceptado. Para pagos externos, usa como referencia un identificador del recibo verificado por el cajero.
-5. Descarga el comprobante interno y realiza el arqueo y cierre. Para imprimir un PDF, ábrelo en el visor del navegador.
-6. Usa los reportes para contrastar los efectos en inventario, ventas y caja.
+## Endpoints principales
 
-Introduce montos en USD decimal, por ejemplo `"2.50"`. La respuesta API expresa los montos en centavos enteros, por ejemplo `250`. Los comprobantes imprimen los valores en USD. Los reportes numéricos indican sus montos en centavos. En el catálogo, una tasa de impuesto debe figurar previamente en la configuración.
+Swagger UI en [`/docs`](http://127.0.0.1:8000/docs) muestra los esquemas, parámetros y respuestas. El contrato completo se puede descargar desde [`/openapi.json`](http://127.0.0.1:8000/openapi.json). Las operaciones protegidas usan `Authorization: Bearer <access_token>`. En Swagger, inicia sesión con `POST /sesiones` y pega el valor de `access_token` en **Authorize**.
+
+| Área | Métodos y rutas | Roles principales |
+| --- | --- | --- |
+| Sesión | `POST /sesiones` | Cuenta activa |
+| Administración | `POST /usuarios`, `PUT /usuarios/{id}`, `PUT /configuracion`, `GET /auditoria` | Administración |
+| Catálogo | `GET /productos`, `POST /productos`, `PUT /productos/{id}`, `GET /productos/{id}/etiqueta` | Consulta por roles comerciales, creación y edición por administración |
+| Compras | `POST /proveedores`, `POST /pedidos`, `GET /pedidos/{id}`, `POST /pedidos/{id}/{accion}` | Compras y administración, consulta de pedido también para bodega |
+| Inventario | `POST /recepciones/{pedido_id}`, `GET /productos/{id}/kardex`, `POST /ajustes` | Bodega y administración |
+| Clientes | `POST /clientes`, `GET /clientes`, `GET /clientes/{id}/historial` | Caja y administración |
+| Ventas | `PUT /ventas/{clave}`, `GET /ventas/{clave}/total`, `POST /ventas/{clave}/confirmacion`, `GET /ventas/{clave}/comprobante` | Caja y administración |
+| Devoluciones | `POST /ventas/{clave}/devoluciones` | Administración |
+| Caja | `POST /turnos`, `GET /turnos/{id}/arqueo`, `POST /turnos/{id}/cierre` | Caja y administración |
+| Reportes | `GET /reportes/inventario`, `GET /reportes/ventas`, `GET /reportes/cierres`, `GET /reportes/clientes` | Administración, reporte de inventario también para bodega |
+| Respaldos | `POST /respaldos`, `GET /respaldos` | Administración técnica |
+
+Los reportes de inventario, ventas y cierres admiten `formato=pdf`. El reporte de ventas requiere `desde` y `hasta` en formato `AAAA-MM-DD`.
+
+## Probar una venta en Swagger
+
+Usa la cuenta de administración que creaste al arrancar. En Swagger elige **Try it out** para enviar cada solicitud. Los identificadores del ejemplo corresponden a una base nueva. Sustitúyelos por los identificadores devueltos por tu instalación. Para repetir todo el recorrido en la misma base, cambia los códigos, la caja, la clave de venta y los números de documentos.
+
+| Paso | Solicitud | Datos de ejemplo |
+| --- | --- | --- |
+| 1 | `POST /sesiones` | `{"nombre":"administrador","clave":"<tu contraseña>"}`. Copia el token en **Authorize**. |
+| 2 | `POST /productos` | `{"codigo":"AGUA-01","barras":"123456","nombre":"Agua","categoria":"Bebidas","precio":"2.50"}` |
+| 3 | `POST /proveedores` | `{"identificacion":"PROV-01","nombre":"Proveedor de prueba"}` |
+| 4 | `POST /pedidos` | `{"numero":"PED-01","proveedor_id":1,"fecha":"2026-12-21","lineas":[{"producto_id":1,"cantidad":5,"costo":"1.00"}]}`. Guarda el `id` del pedido y el `id` de su línea. |
+| 5 | `POST /pedidos/{id}/{accion}` | Usa el ID del pedido y `accion=enviar`. |
+| 6 | `POST /recepciones/{pedido_id}` | `{"documento":"REC-01","fecha":"2026-12-21","lineas":[{"pedido_linea_id":1,"cantidad":5}]}` |
+| 7 | `POST /turnos` | `{"caja":"CAJA-01","fondo":"10.00"}` |
+| 8 | `PUT /ventas/{clave}` | Usa `clave=demo-01` y envía `{"turno_id":1,"lineas":[{"producto_id":1,"cantidad":1}]}`. |
+| 9 | `GET /ventas/{clave}/total` | Usa `demo-01`. El total esperado es `250` centavos. |
+| 10 | `POST /ventas/{clave}/confirmacion` | Con la misma clave, envía `{"total":"2.50","pagos":[{"medio":"efectivo","aplicado":"2.50","entregado":"3.00"}]}`. El cambio esperado es `50` centavos. |
+| 11 | `GET /ventas/{clave}/comprobante` | Descarga el PDF del comprobante interno con `demo-01`. |
+
+Después de confirmar, `GET /productos` debe mostrar cuatro unidades y `GET /turnos/{id}/arqueo` debe mostrar `1250` centavos de efectivo esperado. Para cerrar el turno con esos datos, envía `{"contado":"12.50"}` a `POST /turnos/{id}/cierre`. Si repites la confirmación con la misma clave, recibirás el mismo comprobante.
+
+Introduce montos en USD decimal, por ejemplo `"2.50"`. La API responde con valores monetarios en centavos enteros. Los comprobantes muestran los valores en USD. Las tasas de impuesto distintas de cero deben configurarse antes de asignarlas a productos.
 
 ## Capas y transacciones
 
