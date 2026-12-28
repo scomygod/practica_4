@@ -16,6 +16,15 @@ class ErrorOperacion(Exception):
         self.detalle, self.codigo = detalle,codigo
 
 def exigir(condicion, detalle, codigo=409):
+    """Lanza ErrorOperacion si la condición no se cumple.
+
+    >>> exigir(True, "no falla")
+    >>> try:
+    ...     exigir(False, "Sin stock")
+    ... except ErrorOperacion as e:
+    ...     print(e.detalle, e.codigo)
+    Sin stock 409
+    """
     if not condicion:
         raise ErrorOperacion(detalle,codigo)
 
@@ -23,9 +32,21 @@ def ahora():
     return datetime.now(ZONA).isoformat(timespec="seconds")
 
 def centavos(valor):
+    """Convierte un importe en USD a centavos enteros.
+
+    >>> centavos(Decimal("2.50"))
+    250
+    >>> centavos(Decimal("0.01"))
+    1
+    """
     return int(valor * 100)
 
 def redondear(valor):
+    """Redondea al entero más cercano; la mitad sube.
+
+    >>> redondear(Decimal("2.5")), redondear(Decimal("2.4")), redondear(Decimal("0.5"))
+    (3, 2, 1)
+    """
     return int(valor.quantize(Decimal(1),rounding=ROUND_HALF_UP))
 
 def registro(db, tabla, id):
@@ -42,6 +63,14 @@ def hash_clave(clave, sal=None):
     return f"{sal}:{digest.hex()}"
 
 def validar_clave(clave, guardada):
+    """Compara una contraseña con su hash guardado.
+
+    >>> guardada = hash_clave("Clave segura 123", "00" * 16)
+    >>> validar_clave("Clave segura 123", guardada)
+    True
+    >>> validar_clave("otra", guardada)
+    False
+    """
     return hmac.compare_digest(hash_clave(clave,guardada.split(":")[0]),guardada)
 
 def lote(db,p,codigo,vence):
