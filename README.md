@@ -103,3 +103,16 @@ python -m tests.aceptacion
 ```
 
 El script crea una base temporal y ejecuta escenarios representativos P-01 a P-08, incluida la competencia por la última unidad. La [matriz](docs/trazabilidad.md) identifica las mediciones de despliegue y de interfaz que siguen pendientes.
+
+## Pruebas unitarias y cobertura
+
+Con el entorno virtual creado, instala las dependencias de prueba y ejecuta la suite con cobertura. En Windows usa `.\.venv\Scripts\python.exe` en lugar de `python`.
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m tests.cobertura
+```
+
+El comando ejecuta las pruebas de `pytest`, `unittest` y `doctest`, muestra la cobertura de líneas, ramas y métodos, y genera `htmlcov/index.html`. Falla si alguna prueba falla o si los métodos cubiertos bajan del 60 %. Un método cuenta como cubierto si las pruebas ejecutan al menos una de sus líneas.
+
+Para usar solo `unittest`, que incluye las clases `TestCase` y los doctest, ejecuta `python -m unittest discover -s tests/unit -t .`. El uso de IA está documentado en el [anexo](docs/anexo_ia.md).
